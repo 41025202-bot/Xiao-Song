@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xiao Song FRUIT | 小宋青果</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;1,700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --font-main: 'Noto Serif TC', serif;
+            --font-eng: 'Bodoni Moda', serif;
+        }
+
+        body { 
+            font-family: var(--font-main); 
+            scroll-behavior: smooth; 
+            color: #2d2a26;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* 初始隱藏，由 JS 快速切換，避免白屏閃爍 */
+        .page-section { 
+            display: none; 
+            opacity: 0; 
+            transform: translateY(10px); 
+            transition: all 0.5s ease; 
+        }
+        
+        .page-active { 
+            display: block !important; 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+
+        /* 漢堡選單動畫 */
+        #mobile-menu {
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #mobile-menu.active {
+            transform: translateX(0);
+        }
+
+        /* 跑馬燈 */
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .animate-marquee {
+            display: flex;
+            width: max-content;
+            animation: marquee 25s linear infinite;
+        }
+
+        .nav-glass { 
+            background: rgba(255, 255, 255, 0.9); 
+            backdrop-filter: blur(15px); 
+            z-index: 100; 
+            top: 40px; 
+        }
+
+        .slider-container { 
+            position: relative; width: 100%; height: 280px; 
+            overflow: hidden; margin-bottom: 20px; border-radius: 4px; 
+            background: #f5f5f4; /* 圖片載入前的底色 */
+        }
+        @media (min-width: 1024px) { .slider-container { height: 600px; } }
+
+        .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease-in-out; }
+        .slide.active { opacity: 1; }
+        .slide img { width: 100%; height: 100%; object-fit: cover; }
+        .overlay-dark { background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.7)); }
+        
+        .font-serif-eng { font-family: var(--font-eng); }
+    </style>
+</head>
+<body class="bg-white">
+
+    <div class="bg-stone-900 text-white overflow-hidden py-2 fixed top-0 w-full z-[110]">
+        <div class="animate-marquee text-xs md:text-sm tracking-widest font-bold">
+            <span class="mx-8">✨ 加入官方 LINE 領取 88 折優惠券</span>
+            <span class="mx-8">🚀 全館原裝箱滿額免運費實施中</span>
+            <span class="mx-8">✨ 加入官方 LINE 領取 88 折優惠券</span>
+            <span class="mx-8">🚀 全館原裝箱滿額免運費實施中</span>
+        </div>
+    </div>
+
+    <nav class="nav-glass fixed w-full py-4 md:py-6 px-6 md:px-10 flex justify-between items-center border-b border-stone-100">
+        <div class="text-xl md:text-2xl font-bold cursor-pointer tracking-widest" onclick="showPage('home')">小宋青果</div>
+        
+        <div class="hidden lg:flex space-x-8 text-sm font-bold uppercase tracking-widest">
+            <a href="javascript:void(0)" onclick="showPage('shop', '社群優惠')" class="hover:text-amber-700">社群優惠</a>
+            <a href="javascript:void(0)" onclick="showPage('shop', '限時活動')" class="hover:text-amber-700">限時活動</a>
+            <a href="javascript:void(0)" onclick="showPage('shop', '預購專區')" class="hover:text-amber-700">預購專區</a>
+            <a href="javascript:void(0)" onclick="showPage('shop', '客製化禮盒/水果籃')" class="hover:text-amber-700">客製化禮盒</a>
+            <a href="javascript:void(0)" onclick="showPage('shop', '原裝箱優惠')" class="hover:text-amber-700">原裝箱</a>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            <button onclick="goToCheckout()" class="text-xs md:text-sm font-bold uppercase border-b-2 border-stone-800">
+                購物車 (<span id="cart-count">0</span>)
+            </button>
+            <button onclick="toggleMenu(true)" class="lg:hidden p-1">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16m-7 6h7" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+        </div>
+    </nav>
+
+    <div id="mobile-menu" class="fixed inset-0 bg-white z-[200] flex flex-col p-10 lg:hidden">
+        <button onclick="toggleMenu(false)" class="self-end text-3xl mb-10">&times;</button>
+        <div class="flex flex-col space-y-8 text-xl font-bold tracking-[0.2em]">
+            <a href="javascript:void(0)" onclick="navTo('shop', '社群優惠')">社群優惠</a>
+            <a href="javascript:void(0)" onclick="navTo('shop', '限時活動')">限時活動</a>
+            <a href="javascript:void(0)" onclick="navTo('shop', '預購專區')">預購專區</a>
+            <a href="javascript:void(0)" onclick="navTo('shop', '客製化禮盒/水果籃')">客製化禮盒</a>
+            <a href="javascript:void(0)" onclick="navTo('shop', '原裝箱優惠')">原裝箱優惠</a>
+            <hr>
+            <a href="javascript:void(0)" onclick="navTo('home')" class="text-stone-400 text-base">返回首頁</a>
+        </div>
+    </div>
+
+    <section id="home" class="page-section pt-32 md:pt-48 pb-20">
+        <div class="container mx-auto px-4 md:px-6">
+            <div class="slider-container">
+                <div class="slide active"><img src="https://picsum.photos/id/163/1200/600" loading="eager"></div>
+                <div class="slide"><img src="https://picsum.photos/id/292/1200/600"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-4 md:gap-6 mt-8">
+                <div onclick="showPage('shop', '社群優惠')" class="md:col-span-3 h-[300px] md:h-[450px] relative group cursor-pointer overflow-hidden bg-stone-100">
+                    <img src="https://picsum.photos/id/1080/1000/800" class="w-full h-full object-cover group-hover:scale-105 transition duration-1000">
+                    <div class="overlay-dark absolute inset-0 flex flex-col items-center justify-center text-white">
+                        <h4 class="text-3xl md:text-4xl italic font-serif-eng mb-2">Community</h4>
+                        <span class="border-b-2 pb-2 tracking-[0.4em] font-bold text-sm">社群專屬優惠</span>
+                    </div>
+                </div>
+
+                <div onclick="showPage('shop', '限時活動')" class="md:col-span-3 h-[300px] md:h-[450px] relative group cursor-pointer overflow-hidden bg-stone-100">
+                    <img src="https://picsum.photos/id/75/1000/800" class="w-full h-full object-cover group-hover:scale-105 transition duration-1000">
+                    <div class="overlay-dark absolute inset-0 flex flex-col items-center justify-center text-white text-amber-200">
+                        <h4 class="text-3xl md:text-4xl italic font-serif-eng mb-2">Flash Sales</h4>
+                        <span class="border-b-2 border-amber-200 pb-2 tracking-[0.4em] font-bold text-sm">限時活動</span>
+                    </div>
+                </div>
+
+                <div onclick="showPage('shop', '預購專區')" class="md:col-span-2 h-[250px] md:h-[350px] relative group cursor-pointer overflow-hidden bg-stone-100">
+                    <img src="https://picsum.photos/id/835/800/600" class="w-full h-full object-cover group-hover:scale-105 transition duration-1000">
+                    <div class="overlay-dark absolute inset-0 flex flex-col items-center justify-center text-white">
+                        <h4 class="text-xl md:text-2xl italic font-serif-eng mb-1">Pre-order</h4>
+                        <span class="border-b pb-1 tracking-[0.2em] font-bold text-xs">預購專區</span>
+                    </div>
+                </div>
+
+                <div onclick="showPage('shop', '客製化禮盒/水果籃')" class="md:col-span-2 h-[250px] md:h-[350px] relative group cursor-pointer overflow-hidden bg-stone-100">
+                    <img src="https://picsum.photos/id/429/800/600" class="w-full h-full object-cover group-hover:scale-105 transition duration-1000">
+                    <div class="overlay-dark absolute inset-0 flex flex-col items-center justify-center text-white text-center px-4">
+                        <h4 class="text-xl md:text-2xl italic font-serif-eng mb-1">Bespoke</h4>
+                        <span class="border-b pb-1 tracking-[0.1em] font-bold text-xs">客製化禮盒/水果籃</span>
+                    </div>
+                </div>
+
+                <div onclick="showPage('shop', '原裝箱優惠')" class="md:col-span-2 h-[250px] md:h-[350px] relative group cursor-pointer overflow-hidden bg-stone-100">
+                    <img src="https://picsum.photos/id/493/800/600" class="w-full h-full object-cover group-hover:scale-105 transition duration-1000">
+                    <div class="overlay-dark absolute inset-0 flex flex-col items-center justify-center text-white">
+                        <h4 class="text-xl md:text-2xl italic font-serif-eng mb-1">Wholesale</h4>
+                        <span class="border-b pb-1 tracking-[0.2em] font-bold text-xs">原裝箱優惠</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="shop" class="page-section pt-32 md:pt-48 pb-20 container mx-auto px-6">
+        <div class="flex flex-col md:flex-row md:justify-between md:items-end mb-10 border-b-2 pb-6">
+            <div class="mb-4 md:mb-0">
+                <h2 id="category-title" class="text-3xl md:text-5xl font-bold mb-2 uppercase">Selection</h2>
+                <p class="text-stone-400 text-xs tracking-[0.4em] font-bold">精品果物選購</p>
+            </div>
+            <button onclick="showPage('home')" class="text-xs underline font-bold uppercase self-start">返回首頁</button>
+        </div>
+        <div id="product-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 md:gap-16"></div>
+    </section>
+
+    <section id="checkout" class="page-section pt-32 md:pt-48 pb-20 max-w-xl mx-auto px-6">
+        <h2 class="text-3xl md:text-5xl font-bold text-center mb-10 italic font-serif-eng">Checkout</h2>
+        <div class="bg-stone-50 p-6 md:p-10 border mb-8">
+            <p class="text-lg mb-2">訂單摘要： <span id="summary-count">0</span> 件商品</p>
+            <p class="text-2xl md:text-3xl font-bold text-amber-900">總計 NT$ <span id="summary-total">0</span></p>
+        </div>
+        <form onsubmit="handleOrder(event)" class="space-y-6">
+            <input type="text" placeholder="姓名" required class="w-full border-b py-3 outline-none bg-transparent">
+            <input type="tel" placeholder="電話" required class="w-full border-b py-3 outline-none bg-transparent">
+            <button type="submit" class="w-full bg-stone-900 text-white py-4 font-bold tracking-[0.3em] mt-4">提交訂單</button>
+        </form>
+    </section>
+
+    <footer class="py-12 text-center border-t border-stone-100 text-stone-300 text-[10px] tracking-[0.4em] uppercase">
+        &copy; 2026 XIAO SONG FRUIT . ALL RIGHTS RESERVED.
+    </footer>
+
+    <script>
+        const products = [
+            { id: 1, name: "紅寶石極致草莓", tag: "社群優惠", price: 880, image: "https://picsum.photos/id/1080/400/500" },
+            { id: 2, name: "日本麝香葡萄禮盒", tag: "限時活動", price: 2600, image: "https://picsum.photos/id/75/400/500" },
+            { id: 3, name: "頂級果物大賞禮籃", tag: "客製化禮盒/水果籃", price: 3800, image: "https://picsum.photos/id/429/400/500" },
+            { id: 4, name: "愛文芒果原裝箱", tag: "原裝箱優惠", price: 1500, image: "https://picsum.photos/id/493/400/500" },
+            { id: 5, name: "高山蜜甜水蜜桃", tag: "預購專區", price: 1200, image: "https://picsum.photos/id/835/400/500" }
+        ];
+
+        let cartItems = [];
+
+        function toggleMenu(show) {
+            document.getElementById('mobile-menu').classList.toggle('active', show);
+            document.body.style.overflow = show ? 'hidden' : '';
+        }
+
+        function navTo(pageId, category = '') {
+            toggleMenu(false);
+            showPage(pageId, category);
+        }
+
+        function renderProducts(filter = '') {
+            const container = document.getElementById('product-list');
+            const filtered = filter ? products.filter(p => p.tag === filter) : products;
+            container.innerHTML = filtered.map(p => `
+                <div class="group">
+                    <div class="relative overflow-hidden mb-4 aspect-[4/5] bg-stone-50">
+                        <img src="${p.image}" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition duration-1000">
+                        <button onclick="addToCart(${p.id})" class="absolute bottom-0 w-full bg-stone-900 text-white py-4 font-bold uppercase text-xs">加入購物車</button>
+                    </div>
+                    <p class="text-[10px] text-stone-400 font-bold uppercase mb-1">${p.tag}</p>
+                    <h4 class="font-bold text-lg text-stone-800">${p.name}</h4>
+                    <p class="text-amber-900 font-bold mt-1">NT$ ${p.price.toLocaleString()}</p>
+                </div>
+            `).join('');
+        }
+
+        function showPage(pageId, category = '') {
+            document.querySelectorAll('.page-section').forEach(s => s.classList.remove('page-active'));
+            const target = document.getElementById(pageId);
+            if (target) {
+                target.classList.add('page-active');
+                if(pageId === 'shop') {
+                    document.getElementById('category-title').innerText = category || 'Selection';
+                    renderProducts(category);
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function addToCart(id) {
+            const p = products.find(x => x.id === id);
+            cartItems.push(p);
+            updateCartUI();
+            alert(`已將「${p.name}」加入購物車`);
+        }
+
+        function updateCartUI() {
+            const count = cartItems.length;
+            const total = cartItems.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('cart-count').innerText = count;
+            document.getElementById('summary-count').innerText = count;
+            document.getElementById('summary-total').innerText = total.toLocaleString();
+        }
+
+        function goToCheckout() {
+            if (cartItems.length === 0) return alert("購物車是空的喔！");
+            showPage('checkout');
+        }
+
+        function handleOrder(e) {
+            e.preventDefault();
+            alert("訂單已送出，專員將與您聯繫！");
+            cartItems = [];
+            updateCartUI();
+            showPage('home');
+        }
+
+        // 核心優化：改用 DOMContentLoaded 縮短白屏時間
+        document.addEventListener('DOMContentLoaded', () => {
+            renderProducts();
+            showPage('home');
+            
+            let current = 0;
+            const slides = document.querySelectorAll('.slide');
+            if(slides.length > 0) {
+                setInterval(() => {
+                    slides[current].classList.remove('active');
+                    current = (current + 1) % slides.length;
+                    slides[current].classList.add('active');
+                }, 4500);
+            }
+        });
+    </script>
+</body>
+</html>
